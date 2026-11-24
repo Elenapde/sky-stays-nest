@@ -4,7 +4,6 @@ import {
   AsuncionGuide,
   Backing,
   CorporateLongStay,
-  DayStay,
   DirectBooking,
   ExperienceSection,
   FeaturedProperties,
@@ -75,7 +74,6 @@ function Index() {
         <ExperienceSection />
         <ServicesSection />
         <Locations />
-        <DayStay />
         <RiverHomeFeature />
         <Reviews />
         <DirectBooking />
