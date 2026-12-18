@@ -1,4 +1,5 @@
 import type { Listing } from "./guesty-config";
+import { listingPhotos } from "./guesty-photos";
 
 const API = "https://booking.guesty.com";
 const CATEGORIES = ["Sky Rooms", "Sky Suites"];
@@ -161,6 +162,13 @@ export async function guestyGet<T>(path: string, params?: Record<string, string 
 
 /* ---------- Lista sin fechas guardada en la base (refresco cada 10 min) ---------- */
 const CACHE_MS = 10 * 60 * 1000;
+/**
+ * Versión del formato guardado. Al cambiar cómo se normaliza una propiedad
+ * (p. ej. el orden de las fotos) se sube la versión: lo guardado con el
+ * formato anterior deja de usarse como dato vigente sin borrarlo.
+ */
+const CACHE_VERSION = "p2";
+const listingsKey = (env: Env) => `${env}:${CACHE_VERSION}`;
 /** Cocheras/garages no se reservan desde el sitio. */
 const GARAGE = /garage|garaje|cochera|parking/i;
 const isGarage = (l: { title?: string; nickname?: string; tags?: string[] }) =>
@@ -169,21 +177,32 @@ const isGarage = (l: { title?: string; nickname?: string; tags?: string[] }) =>
 export async function cachedListings(): Promise<Listing[]> {
   const env = await currentEnv();
   const db = await admin();
-  const { data } = await db.from("guesty_listings_cache").select("listings, fetched_at").eq("env", env).maybeSingle();
+  const { data } = await db
+    .from("guesty_listings_cache")
+    .select("listings, fetched_at")
+    .eq("env", listingsKey(env))
+    .maybeSingle();
   const saved = ((data?.listings as Listing[] | undefined) ?? null)?.filter((l) => !GARAGE.test(l.name)) ?? null;
   if (saved && Date.now() - new Date(data!.fetched_at).getTime() < CACHE_MS) return saved;
+  // Último recurso si Guesty no responde y todavía no hay lista con el formato actual.
+  const legacy = async () => {
+    const { data: old } = await db.from("guesty_listings_cache").select("listings").eq("env", env).maybeSingle();
+    const rows = (old?.listings as Listing[] | undefined)?.filter((l) => !GARAGE.test(l.name));
+    return rows?.length ? rows : null;
+  };
   try {
     const fresh = await fetchListings();
     if (fresh.length) {
       await db
         .from("guesty_listings_cache")
-        .upsert({ env, listings: fresh as unknown as never, fetched_at: new Date().toISOString() });
+        .upsert({ env: listingsKey(env), listings: fresh as unknown as never, fetched_at: new Date().toISOString() });
       return fresh;
     }
-    return saved ?? fresh;
+    return saved ?? (await legacy()) ?? fresh;
   } catch (e) {
     console.error("Guesty: se muestra la última lista guardada", e instanceof Error ? e.message : e);
-    if (saved) return saved;
+    const fallback = saved ?? (await legacy());
+    if (fallback) return fallback;
     throw e;
   }
 }
@@ -234,9 +253,8 @@ export function normalize(l: RawListing): Listing {
   const price = rates.length
     ? rates.reduce((a, b) => a + b, 0) / rates.length
     : (l.prices?.basePrice ?? null);
-  const photos = (l.pictures?.length ? l.pictures : l.picture ? [l.picture] : [])
-    .map((p) => p.large ?? p.original ?? p.thumbnail)
-    .filter((u): u is string => !!u);
+  // Portada oficial primero; después la galería de la misma unidad, sin repetir.
+  const photos = listingPhotos(l.picture, l.pictures);
   return {
     id: l._id,
     name: l.title || l.nickname || "Alojamiento Sky Stays",
@@ -267,7 +285,7 @@ const SEARCH_CACHE_MS = 15 * 60 * 1000;
 
 export async function cachedSearch(params: Record<string, string | undefined>): Promise<Listing[]> {
   const env = await currentEnv();
-  const key = `${env}|${params["checkIn"]}|${params["checkOut"]}|${params["minOccupancy"]}|${params["tags"] ?? ""}`;
+  const key = `${CACHE_VERSION}|${env}|${params["checkIn"]}|${params["checkOut"]}|${params["minOccupancy"]}|${params["tags"] ?? ""}`;
   const db = await admin();
   const { data } = await db.from("guesty_search_cache").select("listings, fetched_at").eq("key", key).maybeSingle();
   if (data && Date.now() - new Date(data.fetched_at).getTime() < SEARCH_CACHE_MS) return data.listings as unknown as Listing[];

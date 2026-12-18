@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import type { LocalePrefix } from "../lib/i18n";
+import { useI18n } from "../lib/use-i18n";
 
 function NotFoundComponent() {
   return (
@@ -73,7 +75,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient; i18n: { prefix: LocalePrefix } }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -113,8 +115,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { locale } = useI18n();
   return (
-    <html lang="es">
+    <html lang={locale}>
       <head>
         <script
           dangerouslySetInnerHTML={{

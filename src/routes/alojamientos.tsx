@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
@@ -9,31 +10,13 @@ import { WhatsAppFab } from "@/components/sky/WhatsAppFab";
 import { CtaAnchor, Section, SectionHead } from "@/components/sky/ui";
 import { wa } from "@/data/sky";
 import { getListings, searchListings } from "@/lib/guesty.functions";
-
-type Search = { checkIn?: string | undefined; checkOut?: string | undefined; guests?: number | undefined; tag?: string | undefined };
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-const title = "Alquiler de departamentos en Asunción | Sky Rooms y Sky Suites — Sky Stays";
-const description =
-  "Buscá departamentos con servicio hotelero en Asunción por fecha y cantidad de huéspedes. Reservá directo con Sky Stays.";
+import { pageHead } from "@/lib/i18n-head";
+import { goToResults, hasValidDates, parseStaySearch, RESULTS_ID, type StaySearchParams } from "@/lib/stay-search";
+import { useI18n } from "@/lib/use-i18n";
 
 export const Route = createFileRoute("/alojamientos")({
-  validateSearch: (s: Record<string, unknown>): Search => ({
-    checkIn: typeof s["checkIn"] === "string" && DATE.test(s["checkIn"]) ? s["checkIn"] : undefined,
-    checkOut: typeof s["checkOut"] === "string" && DATE.test(s["checkOut"]) ? s["checkOut"] : undefined,
-    guests: Number(s["guests"]) > 0 ? Math.floor(Number(s["guests"])) : undefined,
-    tag: typeof s["tag"] === "string" && s["tag"] ? s["tag"] : undefined,
-  }),
-  head: () => ({
-    meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  validateSearch: (s: Record<string, unknown>): StaySearchParams => parseStaySearch(s),
+  head: ({ match }) => pageHead(match.context.i18n.prefix, "stays", "/alojamientos"),
   component: AlojamientosPage,
 });
 
@@ -42,9 +25,13 @@ function fmt(d: string) {
   return `${day}/${m}/${y}`;
 }
 
+const grid = "mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3";
+
 function AlojamientosPage() {
   const { checkIn, checkOut, guests, tag } = Route.useSearch();
-  const hasDates = !!checkIn && !!checkOut && checkOut > checkIn;
+  const { t } = useI18n();
+  const r = t.results;
+  const hasDates = hasValidDates({ checkIn, checkOut });
   const stay = hasDates ? { checkIn, checkOut, guests: guests ?? 2 } : undefined;
 
   const { data, isPending, isError, refetch } = useQuery({
@@ -56,71 +43,86 @@ function AlojamientosPage() {
     staleTime: 60_000,
   });
 
+  // Entrada directa con fechas (p. ej. desde un anuncio): mostrar los resultados,
+  // salvo que el navegador ya haya restaurado otra posición.
+  useEffect(() => {
+    if (!hasDates) return;
+    const id = requestAnimationFrame(() => {
+      if (window.scrollY < 8) goToResults("auto");
+    });
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main className="pt-24">
         <Section tone="cream">
           <StaySearch />
-          <div className="mt-14">
-            <SectionHead
-              as="h1"
-              kicker="Alquiler de departamentos en Asunción"
-              title={hasDates ? "Disponibles para tus fechas." : "Todos nuestros alojamientos."}
-            />
+          <div
+            id={RESULTS_ID}
+            tabIndex={-1}
+            translate="no"
+            className="notranslate mt-14 scroll-mt-24 outline-hidden"
+          >
+            <SectionHead as="h1" kicker={r.kicker} title={hasDates ? r.titleDated : r.titleAll} />
             {hasDates && (
               <p className="mt-3 text-sm text-muted-foreground">
-                {fmt(checkIn!)} → {fmt(checkOut!)} · {guests ?? 2} huéspedes
+                {fmt(checkIn!)} → {fmt(checkOut!)} · {guests ?? 2} {(guests ?? 2) === 1 ? t.search.guest1 : t.search.guestN}
                 {tag ? ` · ${tag}` : ""}
               </p>
             )}
           </div>
 
-          {isError ? (
-            <div role="alert" className="mt-12 bg-card p-8 text-center shadow-soft">
-              <p className="text-primary">No pudimos cargar los alojamientos en este momento.</p>
-              <div className="mt-5 flex flex-wrap justify-center gap-3">
-                <button type="button" onClick={() => refetch()} className="text-sm text-primary underline">
-                  Reintentar
-                </button>
-                <CtaAnchor href={wa("Hola, quiero consultar disponibilidad.")} target="_blank" rel="noreferrer" size="sm">
-                  Consultar por WhatsApp
+          <div translate="no" className="notranslate" aria-live="polite" aria-busy={isPending}>
+            {isError ? (
+              <div role="alert" className="mt-12 bg-card p-8 text-center shadow-soft">
+                <p className="text-primary">{r.error}</p>
+                <div className="mt-5 flex flex-wrap justify-center gap-3">
+                  <button type="button" onClick={() => refetch()} className="text-sm text-primary underline">
+                    {r.retry}
+                  </button>
+                  <CtaAnchor href={wa("Hola, quiero consultar disponibilidad.")} target="_blank" rel="noreferrer" size="sm">
+                    {r.whatsapp}
+                  </CtaAnchor>
+                </div>
+              </div>
+            ) : isPending ? (
+              <>
+                <p className="sr-only">{r.loading}</p>
+                <ul className={grid}>
+                  {Array.from({ length: 6 }, (_, i) => (
+                    <li key={i} className="min-w-0">
+                      <PropertyCardSkeleton />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : data.length === 0 ? (
+              <div className="mt-12 bg-card p-8 text-center shadow-soft">
+                <p className="text-primary">{r.empty}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{r.emptyHelp}</p>
+                <CtaAnchor
+                  href={wa("Hola, no encontré disponibilidad para mis fechas. ¿Me ayudan?")}
+                  target="_blank"
+                  rel="noreferrer"
+                  size="sm"
+                  className="mt-5"
+                >
+                  {r.whatsapp}
                 </CtaAnchor>
               </div>
-            </div>
-          ) : isPending ? (
-            <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }, (_, i) => (
-                <li key={i}>
-                  <PropertyCardSkeleton />
-                </li>
-              ))}
-            </ul>
-          ) : data.length === 0 ? (
-            <div className="mt-12 bg-card p-8 text-center shadow-soft">
-              <p className="text-primary">No encontramos alojamientos disponibles para esa búsqueda.</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Probá con otras fechas o escribinos y te ayudamos a encontrar opciones.
-              </p>
-              <CtaAnchor
-                href={wa("Hola, no encontré disponibilidad para mis fechas. ¿Me ayudan?")}
-                target="_blank"
-                rel="noreferrer"
-                size="sm"
-                className="mt-5"
-              >
-                Consultar por WhatsApp
-              </CtaAnchor>
-            </div>
-          ) : (
-            <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {data.map((p) => (
-                <li key={p.id}>
-                  <PropertyCard p={p} stay={stay} />
-                </li>
-              ))}
-            </ul>
-          )}
+            ) : (
+              <ul className={grid}>
+                {data.map((p) => (
+                  <li key={p.id} className="min-w-0">
+                    <PropertyCard p={p} stay={stay} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </Section>
       </main>
       <SiteFooter />

@@ -22,8 +22,12 @@ export type Listing = {
 
 export type StayParams = { checkIn?: string | undefined; checkOut?: string | undefined; guests?: number | undefined };
 
-export function bookingUrl(id: string, p: StayParams = {}) {
-  const url = new URL(`/es/properties/${encodeURIComponent(id)}`, GUESTY_BOOKING_BASE_URL);
+/** Idiomas que el motor de reservas sirve en su URL (verificado: /es, /pt y /en). */
+const BOOKING_LOCALES = ["es", "pt", "en"];
+
+export function bookingUrl(id: string, p: StayParams = {}, locale = "es") {
+  const lang = BOOKING_LOCALES.includes(locale) ? locale : "es";
+  const url = new URL(`/${lang}/properties/${encodeURIComponent(id)}`, GUESTY_BOOKING_BASE_URL);
   if (p.checkIn && p.checkOut) {
     url.searchParams.set("checkIn", p.checkIn);
     url.searchParams.set("checkOut", p.checkOut);

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import monogram from "@/assets/sky-stays-monogram.png.asset.json";
 import { cn } from "@/lib/utils";
 
@@ -5,6 +6,11 @@ import { cn } from "@/lib/utils";
  * Espacio para fotografía de Sky Stays. Si llega `src`, muestra la foto real
  * con el caption superpuesto; si no, renderiza el placeholder de marca con la
  * trama geométrica y el monograma.
+ *
+ * Con `ratio`, el alto sale del ancho disponible (nunca al revés), así la
+ * foto no puede ensanchar su tarjeta. Sin `ratio`, cubre a su contenedor.
+ * `srcs` permite probar otras fotos de la misma unidad si una falla; cuando
+ * ninguna carga queda el placeholder de marca.
  */
 export function PhotoSlot({
   label,
@@ -12,6 +18,7 @@ export function PhotoSlot({
   tone = "burgundy",
   ratio,
   src,
+  srcs,
   alt,
   objectPosition = "center",
 }: {
@@ -20,6 +27,7 @@ export function PhotoSlot({
   tone?: "burgundy" | "nude" | "carbon";
   ratio?: string;
   src?: string | undefined;
+  srcs?: string[] | undefined;
   alt?: string | undefined;
   objectPosition?: string;
 }) {
@@ -29,7 +37,22 @@ export function PhotoSlot({
     carbon: "bg-carbon text-nude",
   } as const;
 
-  const captionColor = src
+  const candidates = srcs ?? (src ? [src] : []);
+  const listKey = candidates.join("|");
+  const [failed, setFailed] = useState<{ key: string; count: number }>({ key: listKey, count: 0 });
+  const index = failed.key === listKey ? failed.count : 0;
+  const current = candidates[index];
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const next = () => setFailed({ key: listKey, count: index + 1 });
+
+  // Una foto que falló antes de que la página quedara interactiva no dispara onError.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0 && img.currentSrc) next();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current]);
+
+  const captionColor = current
     ? "text-nude"
     : tone === "nude"
       ? "text-primary"
@@ -38,22 +61,25 @@ export function PhotoSlot({
   return (
     <figure
       className={cn(
-        "trama relative flex h-full w-full items-end overflow-hidden",
+        "trama relative flex w-full min-w-0 items-end overflow-hidden",
+        ratio ? "shrink-0" : "h-full",
         tones[tone],
         className,
       )}
       style={{ aspectRatio: ratio, ["--trama-opacity" as string]: "0.16" }}
     >
-      {src ? (
+      {current ? (
         <>
           <img
-            src={src}
+            ref={imgRef}
+            key={current}
+            src={current}
             alt={alt ?? label}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover"
             style={{ objectPosition }}
             loading="lazy"
             decoding="async"
-            sizes="(min-width: 1024px) 50vw, 100vw"
+            onError={next}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-carbon/90 via-carbon/25 to-transparent" />
         </>

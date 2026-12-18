@@ -14,3 +14,6 @@
 - River UI uses shared query options and distinct components for editorial content, Home promotion, and administration; lodging amenities remain separate.
 
 - River modalities render in a dedicated editorial component; narrative and explicitly approved public inclusions live in experience_content JSON, while draft prices and commercial terms remain in validated experience_offers. Public inclusions are edited separately; validated offers override them when published.
+
+- Language lives in the public URL (/es, /pt, /en; unprefixed = Spanish) through the router `rewrite` in src/router.tsx, so route files stay unprefixed and are never duplicated per language. Internal `<a>` links go through `CtaAnchor`/`LocalA`; critical UI text comes from src/lib/i18n-dict.ts and is marked `notranslate`, the automatic translator only covers the remaining editorial copy.
+- Cached Guesty listings carry a format version (CACHE_VERSION in guesty.server.ts); bump it when normalization changes instead of deleting rows or migrating.

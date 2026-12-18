@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead } from "@/lib/i18n-head";
 
 import {
   DiscoverExplore,
@@ -14,21 +15,8 @@ import { SiteFooter } from "@/components/sky/SiteFooter";
 import { SiteHeader } from "@/components/sky/SiteHeader";
 import { WhatsAppFab } from "@/components/sky/WhatsAppFab";
 
-const title = "Guía de Asunción | Barrios, gastronomía y consejos — Sky Stays";
-const description =
-  "Guía de Asunción para huéspedes de Sky Stays: barrios (Villa Morra, Ycuá Satí, Recoleta), gastronomía, compras, negocios y consejos prácticos para aprovechar tu estadía.";
-
 export const Route = createFileRoute("/guia-de-asuncion")({
-  head: () => ({
-    meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ match }) => pageHead(match.context.i18n.prefix, "guide", "/guia-de-asuncion"),
   component: GuidePage,
 });
 

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/use-i18n";
 
 /* ---------------------------------- CTA ---------------------------------- */
 
@@ -51,13 +52,28 @@ export function CtaLink({
   return <Link className={cn(ctaVariants({ variant, size }), className)} {...props} />;
 }
 
+/** Los enlaces internos ("/ruta") conservan el idioma de la página actual. */
 export function CtaAnchor({
   variant,
   size,
   className,
+  href,
   ...props
 }: CtaProps & ComponentProps<"a">) {
-  return <a className={cn(ctaVariants({ variant, size }), className)} {...props} />;
+  const i18n = useI18n();
+  return (
+    <a
+      className={cn(ctaVariants({ variant, size }), className)}
+      {...(href === undefined ? {} : { href: i18n.href(href) })}
+      {...props}
+    />
+  );
+}
+
+/** <a> interno que conserva el idioma de la página actual. */
+export function LocalA({ href, ...props }: ComponentProps<"a">) {
+  const i18n = useI18n();
+  return <a {...(href === undefined ? {} : { href: i18n.href(href) })} {...props} />;
 }
 
 /* -------------------------------- Sections -------------------------------- */

@@ -1,17 +1,18 @@
 import logo from "@/assets/sky-stays-logo-beige.png.asset.json";
 import { nav, social, wa } from "@/data/sky";
-import { CtaAnchor } from "./ui";
+import { CtaAnchor, LocalA } from "./ui";
+import { useI18n } from "@/lib/use-i18n";
 import { RiverNav } from '@/components/river/RiverExperience';
 
 export function SiteFooter() {
+  const { t } = useI18n();
   return (
     <footer className="bg-carbon text-carbon-foreground">
       <div className="mx-auto grid w-full max-w-[80rem] gap-12 px-6 py-16 md:grid-cols-[1.2fr_2fr] md:px-10">
         <div>
           <img src={logo.url} alt="Sky Stays" className="h-16 w-auto" />
-          <p className="mt-6 max-w-xs text-sm leading-relaxed text-nude/60">
-            Hospedaje temporal en Asunción. La comodidad de un departamento, con
-            servicios hoteleros y atención 24/7.
+          <p translate="no" className="notranslate mt-6 max-w-xs text-sm leading-relaxed text-nude/60">
+            {t.footer.blurb}
           </p>
           <p className="kicker mt-6 text-nude/45">{social.badge}</p>
 
@@ -21,25 +22,26 @@ export function SiteFooter() {
             rel="noreferrer"
             variant="ghostLight"
             size="sm"
-            className="mt-6"
+            translate="no"
+            className="notranslate mt-6"
           >
-            Hablar por WhatsApp
+            {t.nav.whatsapp}
           </CtaAnchor>
         </div>
 
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div translate="no" className="notranslate grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {nav.map((group) => (
-            <nav key={group.label} aria-label={group.label}>
-              <p className="kicker text-nude/45">{group.label}</p>
+            <nav key={group.label} aria-label={t.nav.labels[group.label] ?? group.label}>
+              <p className="kicker text-nude/45">{t.nav.labels[group.label] ?? group.label}</p>
               <ul className="mt-4 space-y-2.5">
                 {group.items.map((item) => (
-                  <li key={item.to}>
-                    <a
+                  <li key={item.to + item.label}>
+                    <LocalA
                       href={item.to}
                       className="text-sm text-nude/70 transition-colors duration-300 hover:text-nude"
                     >
-                      {item.label}
-                    </a>
+                      {t.nav.labels[item.label] ?? item.label}
+                    </LocalA>
                   </li>
                 ))}
               </ul>

@@ -30,6 +30,7 @@ import heroVideo from "@/assets/sky-stays-hero.mp4.asset.json";
 import monogram from "@/assets/sky-stays-monogram.png.asset.json";
 import { AsuncionMap } from "@/components/sky/AsuncionMap";
 import { PhotoSlot } from "@/components/sky/PhotoSlot";
+import { useI18n } from "@/lib/use-i18n";
 import { Reveal } from "@/components/sky/Reveal";
 import { useQuery } from "@tanstack/react-query";
 import { PropertyCard, PropertyCardSkeleton } from "@/components/sky/PropertyCard";
@@ -43,6 +44,7 @@ import {
   Kicker,
   Section,
   SectionHead,
+  LocalA,
   
 } from "@/components/sky/ui";
 import { activeServices, servicesDisclaimer } from "@/data/services";
@@ -60,6 +62,8 @@ import {
 /* ----------------------------- 01 · Hero + 02 ----------------------------- */
 
 export function Hero() {
+  const { t } = useI18n();
+  const h = t.home;
   return (
     <>
       <section className="relative flex min-h-[100svh] items-end overflow-hidden bg-primary">
@@ -78,19 +82,18 @@ export function Hero() {
 
         <div className="relative w-full px-6 pt-32 pb-16 md:px-10 md:pb-24">
           <Reveal>
-            <Kicker className="text-nude">Hospedaje temporal en Asunción</Kicker>
-            <h1 className="mt-5 max-w-2xl text-3xl leading-[1.1] text-nude md:text-4xl lg:text-5xl">
-              Alquiler de departamentos en Asunción con servicio de hotel.
-              <br />
-              <span className="italic">Vivilo como si fuera tuyo.</span>
-            </h1>
-            <p className="mt-5 max-w-lg text-sm leading-relaxed text-nude/75">
-              La comodidad de un departamento, con servicios hoteleros y atención 24/7.
-              Estadías flexibles en las mejores ubicaciones de Asunción. Una alternativa a los hoteles en Asunción, con reserva directa.
-            </p>
+            <div translate="no" className="notranslate">
+              <Kicker className="text-nude">{h.kicker}</Kicker>
+              <h1 className="mt-5 max-w-2xl text-3xl leading-[1.1] text-nude md:text-4xl lg:text-5xl">
+                {h.h1}
+                <br />
+                <span className="italic">{h.h1b}</span>
+              </h1>
+              <p className="mt-5 max-w-lg text-sm leading-relaxed text-nude/75">{h.lead}</p>
+            </div>
             <div className="mt-7 flex flex-wrap items-center gap-5">
-              <CtaAnchor href="#buscador" variant="nude" size="lg">
-                Ver disponibilidad
+              <CtaAnchor href="#buscador" variant="nude" size="lg" translate="no" className="notranslate">
+                {t.nav.availability}
               </CtaAnchor>
             </div>
           </Reveal>
@@ -178,7 +181,7 @@ export function YourTrip() {
       <ul className="edge-fade mt-12 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {journeys.map((j, i) => (
           <Reveal as="li" key={j.id} delay={i * 70} className="w-[78%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] md:w-[calc((100%-3rem)/3)]">
-            <a
+            <LocalA
               href={j.id === "negocios" ? "/corporate-long-stay" : "/alojamientos"}
               className="group flex h-full flex-col bg-card shadow-soft transition-shadow duration-500 ease-brand hover:shadow-lift"
             >
@@ -226,7 +229,7 @@ export function YourTrip() {
                   {j.cta} <span aria-hidden>→</span>
                 </span>
               </div>
-            </a>
+            </LocalA>
           </Reveal>
         ))}
       </ul>
@@ -306,6 +309,8 @@ export function RoomsAndSuites() {
 /* ------------------------ 06 · Propiedades destacadas -------------------- */
 
 export function FeaturedProperties() {
+  const { t } = useI18n();
+  const h = t.home;
   const { data, isPending, isError } = useQuery({
     queryKey: ["listings"],
     queryFn: () => getListings(),
@@ -313,20 +318,18 @@ export function FeaturedProperties() {
   });
   return (
     <Section tone="cream" id="alojamientos">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <SectionHead kicker="Alojamientos" title="Elegí dónde querés quedarte." />
+      <div translate="no" className="notranslate flex flex-wrap items-end justify-between gap-6">
+        <SectionHead kicker={h.featuredKicker} title={h.featuredTitle} />
         <CtaAnchor href="/alojamientos" variant="link" size="bare">
-          Ver todos los alojamientos <span aria-hidden>→</span>
+          {h.featuredAll} <span aria-hidden>→</span>
         </CtaAnchor>
       </div>
 
       {isError || (!isPending && data.length === 0) ? (
-        <div className="mt-12 flex flex-col items-start gap-4">
-          <p className="text-sm text-muted-foreground">
-            No pudimos cargar los alojamientos en este momento. Escribinos por WhatsApp y te ayudamos.
-          </p>
+        <div translate="no" className="notranslate mt-12 flex flex-col items-start gap-4">
+          <p className="text-sm text-muted-foreground">{h.featuredError}</p>
           <CtaAnchor href={wa("Hola, quiero consultar disponibilidad.")} target="_blank" rel="noreferrer" size="sm">
-            Consultar por WhatsApp
+            {t.results.whatsapp}
           </CtaAnchor>
         </div>
       ) : (
@@ -334,15 +337,15 @@ export function FeaturedProperties() {
           {(isPending ? Array.from({ length: 3 }, () => null) : data).map((p, i) => (
             <li
               key={p?.id ?? i}
-              className="w-[78%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] md:w-[calc((100%-3rem)/3)]"
+              className="w-[78%] min-w-0 shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] md:w-[calc((100%-3rem)/3)]"
             >
               {p ? <PropertyCard p={p} /> : <PropertyCardSkeleton />}
             </li>
           ))}
         </ul>
       )}
-      <p className="kicker mt-2 text-muted-foreground">
-        Deslizá para ver más alojamientos
+      <p translate="no" className="notranslate kicker mt-2 text-muted-foreground">
+        {h.swipe}
       </p>
     </Section>
   );
@@ -520,7 +523,7 @@ export function Locations() {
       <ul className="mt-12 grid gap-6 sm:grid-cols-3">
         {locations.map((l, i) => (
           <Reveal as="li" key={l.id} delay={i * 80}>
-            <a href="/guia-de-asuncion" className="group block h-full">
+            <LocalA href="/guia-de-asuncion" className="group block h-full">
               <div className="overflow-hidden">
                 <div className="transition-transform duration-[1200ms] ease-brand group-hover:scale-[1.05]">
                   <PhotoSlot
@@ -551,7 +554,7 @@ export function Locations() {
               </div>
               <h3 className="mt-4 text-xl text-primary">{l.name}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{l.text}</p>
-            </a>
+            </LocalA>
           </Reveal>
         ))}
       </ul>
@@ -851,7 +854,7 @@ export function AsuncionGuide() {
           };
           return (
           <Reveal as="li" key={g.id} delay={i * 70}>
-            <a href="/guia-de-asuncion" className="group block h-full">
+            <LocalA href="/guia-de-asuncion" className="group block h-full">
               <div className="overflow-hidden">
                 <div className="transition-transform duration-[1200ms] ease-brand group-hover:scale-[1.05]">
                   <PhotoSlot
@@ -865,7 +868,7 @@ export function AsuncionGuide() {
               </div>
               <p className="kicker mt-4 text-primary-soft">{g.category}</p>
               <h3 className="mt-2 text-lg leading-snug text-primary">{g.title}</h3>
-            </a>
+            </LocalA>
           </Reveal>
           );
         })}

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead } from "@/lib/i18n-head";
 
 import {
   AsuncionGuide,
@@ -21,20 +22,12 @@ import { SiteHeader } from "@/components/sky/SiteHeader";
 import { WhatsAppFab } from "@/components/sky/WhatsAppFab";
 import { RiverHomeFeature } from "@/components/river/RiverExperience";
 
-const title = "Alquiler de departamentos en Asunción con servicio de hotel | Sky Stays";
 const description =
   "Departamentos equipados en Asunción con servicios hoteleros, check-in digital y atención 24/7. Reservá directo tu estadía en Villa Morra, Ycuá Satí o Recoleta.";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
+  head: ({ match }) => ({
+    ...pageHead(match.context.i18n.prefix, "home", "/"),
     scripts: [
       {
         type: "application/ld+json",

@@ -6,7 +6,7 @@ import recoletaPhoto from "@/assets/sky-stays-recoleta.png.asset.json";
 import ycuaSatiPhoto from "@/assets/sky-stays-ycua-sati.png.asset.json";
 import { PhotoSlot } from "@/components/sky/PhotoSlot";
 import { Reveal } from "@/components/sky/Reveal";
-import { CtaAnchor, Section, SectionHead } from "@/components/sky/ui";
+import { CtaAnchor, LocalA, Section, SectionHead } from "@/components/sky/ui";
 import { AsuncionMap } from "@/components/sky/AsuncionMap";
 import {
   buildings,
@@ -56,7 +56,7 @@ export function GuideFeatured() {
       <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {guide.map((g, i) => (
           <Reveal as="li" key={g.id} delay={i * 70}>
-            <a href="/guia-de-asuncion#descubrir-asuncion" className="group block h-full">
+            <LocalA href="/guia-de-asuncion#descubrir-asuncion" className="group block h-full">
               <div className="overflow-hidden">
                 <div className="transition-transform duration-[1200ms] ease-brand group-hover:scale-[1.05]">
                   <PhotoSlot
@@ -70,7 +70,7 @@ export function GuideFeatured() {
               </div>
               <p className="kicker mt-4 text-primary-soft">{g.category}</p>
               <h3 className="mt-2 text-lg leading-snug text-primary">{g.title}</h3>
-            </a>
+            </LocalA>
           </Reveal>
         ))}
       </ul>

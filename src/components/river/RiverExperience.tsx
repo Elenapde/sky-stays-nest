@@ -1,5 +1,6 @@
 const RIVER_WA = "https://wa.me/595973770000?text=Hola%2C%20quiero%20saber%20m%C3%A1s%20sobre%20los%20paseos%20privados%20por%20el%20r%C3%ADo%20Paraguay.%20";
 import { ArrowUpRight } from 'lucide-react';
+import { useI18n } from '@/lib/use-i18n';
 import { useQuery } from '@tanstack/react-query';
 import { CtaAnchor, CtaLink, Section, SectionHead } from '@/components/sky/ui';
 import { wa } from '@/data/sky';
@@ -25,9 +26,10 @@ export function RiverHomeFeature() {
 
 export function RiverNav({ mobile = false, footer = false }: { mobile?: boolean; footer?: boolean }) {
   const { data } = useQuery(riverQuery);
+  const { t } = useI18n();
   if (!data?.active) return null;
-  if (footer) return <nav aria-label="Experiencias"><p className="kicker text-nude/45">Experiencias</p><CtaLink to="/experiencias/sky-stays-on-the-river" variant="linkLight" size="bare" className="mt-4 text-sm normal-case">Sky Stays On The River</CtaLink></nav>;
-  return <CtaLink to="/experiencias/sky-stays-on-the-river" variant="linkLight" size="bare" title="Sky Stays On The River" className={mobile ? 'kicker justify-start text-nude' : 'kicker px-3 py-3 text-nude/85'}>Experiencias</CtaLink>;
+  if (footer) return <nav aria-label={t.nav.experiences}><p className="kicker text-nude/45">{t.nav.experiences}</p><CtaLink to="/experiencias/sky-stays-on-the-river" variant="linkLight" size="bare" className="mt-4 text-sm normal-case">Sky Stays On The River</CtaLink></nav>;
+  return <CtaLink to="/experiencias/sky-stays-on-the-river" variant="linkLight" size="bare" title="Sky Stays On The River" className={mobile ? 'kicker justify-start text-nude' : 'kicker px-3 py-3 text-nude/85'}>{t.nav.experiences}</CtaLink>;
 }
 
 function RiverHero({ experience }: { experience: Experience }) {
