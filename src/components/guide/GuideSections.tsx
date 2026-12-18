@@ -264,9 +264,9 @@ export function GuideZonas() {
               <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 {zoneBuildings.map((b) => (
                   <li key={b.id}>
-                    <a href={b.staysUrl} className="hover:text-primary">
+                    <LocalA href={b.staysUrl} className="hover:text-primary">
                       {b.name}
-                    </a>
+                    </LocalA>
                   </li>
                 ))}
               </ul>

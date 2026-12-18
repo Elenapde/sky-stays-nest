@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LocalA } from "@/components/sky/ui";
 import { ArrowRight, Maximize2, Minimize2, X } from "lucide-react";
 
 import mapPinAsset from "@/assets/sky-stays-map-pin.png.asset.json";
@@ -446,12 +447,12 @@ export function AsuncionMap({
                     </ul>
                   )}
 
-                  <a
+                  <LocalA
                     href={selection.item.staysUrl}
                     className="mt-4 inline-flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-primary transition-all hover:gap-3"
                   >
                     Ver alojamientos <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </a>
+                  </LocalA>
                 </>
               ) : (
                 <PlaceCard place={selection.item} />
@@ -502,12 +503,12 @@ function PlaceCard({ place }: { place: Place }) {
           Ver en Google Maps <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </a>
         {near && (
-          <a
+          <LocalA
             href={near.staysUrl}
             className="inline-flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-primary-soft transition-all hover:gap-3"
           >
             Ver alojamientos cercanos <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-          </a>
+          </LocalA>
         )}
       </div>
     </>
